@@ -4,7 +4,7 @@
 
 ## 🌐 Live Demo
 
-[Click here to view the live site](https://home-haven-nu.vercel.app/) <!-- Replace '#' with your live URL -->
+[Click here to view the live site](https://home-haven-nu.vercel.app/)
 
 ---
 
@@ -16,10 +16,12 @@
 ## 📌 Features
 
 - 🔐 User authentication (Sign up, Login, Logout)
-- 🏠 List a place with title, description, price, location, and images
-- 📅 Book a listed place for specific dates
-- 🧾 View booking history
-- 🖼️ Image upload and preview functionality
+- 🏠 List a place with title, description, price, location, amenities, and photos
+- 🖼️ Upload photos with preview and drag-and-drop ordering
+- 🗂️ Browse places by category
+- ❤️ Save places to a wish list
+- 📅 Book a place for specific dates, with the price calculated on the server and already booked dates rejected
+- 🧾 View your trips, your properties, and the reservations made for your places
 - 🧭 Mobile-responsive UI for a smooth experience across devices
 
 ---
@@ -27,9 +29,10 @@
 ## 🛠️ Tech Stack
 
 ### Frontend
-- React.js
-- Tailwind CSS (or Bootstrap/Material UI)
-- Axios
+- React.js (Create React App) with React Router
+- Redux Toolkit and redux-persist
+- SCSS, with Material UI icons and React Icons
+- Fetch API
 
 ### Backend
 - Node.js
@@ -37,9 +40,10 @@
 - MongoDB (Mongoose)
 
 ### Other Tools
-- JWT (Authentication)
-- Cloudinary or Multer (Image Uploads)
-- Dotenv (Environment Variables)
+- JWT and bcrypt (Authentication)
+- Multer (Image uploads, stored on the server's disk)
+- Dotenv (Environment variables)
+- Node.js test runner with an in-memory MongoDB (API tests)
 
 ---
 
@@ -63,14 +67,14 @@ git clone https://github.com/22rahulrai/Home-Haven.git
 cd Home-Haven
 ```
 
-## Setup Backend (Server)
+### Step 2: Set Up the Backend (Server)
 
 ```bash
 cd server
 npm install
 ```
 
-Create a .env file in the server directory and add the following:
+Copy `.env.example` to `.env` in the server directory and fill in your values:
 
 ```bash
 PORT=3001
@@ -78,13 +82,13 @@ MONGO_URL=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 ```
 
-## Start the backend server:
+### Step 3: Start the Backend Server
 
 ```bash
 npm run dev
 ```
 
-## Setup Frontend (Client)
+### Step 4: Set Up and Start the Frontend (Client)
 
 ```bash
 cd ../client
@@ -93,37 +97,48 @@ npm install
 npm start
 ```
 
+The app opens at http://localhost:3000 and the server runs at http://localhost:3001.
+
+## 🧪 Running the Tests
+
+```bash
+cd server
+npm test
+```
+
+The tests use a temporary in-memory database, so they don't touch your data. The first run downloads MongoDB, which can take a few minutes.
+
 ## 📁 Project Structure
 
 ```bash
 Home-Haven/
 ├── client/                     # React frontend
-│   ├── public/                 # Static assets
-│   └── src/                    # React source code
-│       ├── assets/            # Images and static files
-│       ├── components/        # Reusable components (e.g., Navbar, Card)
-│       ├── pages/             # Route-level components (e.g., Home, Login, Listing)
-│       ├── services/          # API calls using Axios
-│       ├── App.js             # Main application component
-│       ├── index.js           # Entry point
-│       └── ...                # Other config or hooks
+│   ├── public/
+│   │   └── assets/             # Images and logo
+│   ├── src/
+│   │   ├── components/         # Reusable components (e.g., Navbar, ListingCard)
+│   │   ├── pages/              # Route-level pages (e.g., HomePage, ListingDetails)
+│   │   ├── redux/              # Redux store and state
+│   │   ├── styles/             # SCSS files
+│   │   ├── api.js              # Server calls
+│   │   ├── useLoad.js          # Data loading hook
+│   │   ├── data.js             # Categories, place types, and amenities
+│   │   ├── App.js              # Routes
+│   │   └── index.js            # Entry point
+│   └── .env.example            # Example client settings
 │
-├── server/                    # Express backend
-│   ├── config/                # DB connection, cloud configs
-│   ├── controllers/           # Route logic (e.g., authController, bookingController)
-│   ├── models/                # Mongoose schemas (e.g., User.js, Place.js)
-│   ├── routes/                # Express routes (e.g., /api/users, /api/places)
-│   ├── middleware/            # Auth middleware, error handling
-│   ├── uploads/               # Image upload storage (if using local uploads)
-│   ├── .env                   # Environment variables
-│   └── index.js               # Server entry point
+├── server/                     # Express backend
+│   ├── middleware/             # Login checks and image uploads
+│   ├── models/                 # Mongoose schemas (User, Listing, Booking)
+│   ├── routes/                 # /auth, /properties, /bookings, /users
+│   ├── public/uploads/         # Uploaded images
+│   ├── test/                   # API tests
+│   ├── app.js                  # Express app
+│   ├── index.js                # Entry point (database connection and server start)
+│   └── .env.example            # Example server settings
 │
-├── .gitignore                 # Files and folders to ignore in git
-├── README.md                  # Project documentation
-└── package.json               # Project metadata and dependencies (root, optional if split)
+└── README.md
 ```
-
-
 
 ## 👨‍💻 Contributing
 
