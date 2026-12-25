@@ -8,6 +8,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { setWishList } from "../redux/state";
+import { api, photoUrl } from "../api";
 
 const ListingCard = ({
   listingId,
@@ -47,21 +48,16 @@ const ListingCard = ({
 
   const isLiked = wishList?.find((item) => item?._id === listingId);
 
+  const isOwner = !!user && user._id === creator?._id;
+
   const patchWishList = async () => {
-    if (user?._id !== creator._id) {
-      const response = await fetch(
-        `https://home-haven-wu19.onrender.com/users/${user?._id}/${listingId}`,
-        {
-          method: "PATCH",
-          header: {
-            "Content-Type": "application/json",
-          },
-        }
-      );
-      const data = await response.json();
+    try {
+      const data = await api(`/users/${user._id}/${listingId}`, {
+        method: "PATCH",
+      });
       dispatch(setWishList(data.wishList));
-    } else {
-      return;
+    } catch (err) {
+      console.log("Update wish list failed", err.message);
     }
   };
 
@@ -80,11 +76,8 @@ const ListingCard = ({
           {listingPhotoPaths?.map((photo, index) => (
             <div key={index} className="slide">
               <img
-                src={`https://home-haven-wu19.onrender.com/${photo?.replace(
-                  "public",
-                  ""
-                )}`}
-                alt={`photo ${index + 1}`}
+                src={photoUrl(photo)}
+                alt={`${city} ${index + 1}`}
               />
               <div
                 className="prev-button"
@@ -136,7 +129,7 @@ const ListingCard = ({
           e.stopPropagation();
           patchWishList();
         }}
-        disabled={!user}
+        disabled={!user || isOwner}
       >
         {isLiked ? (
           <Favorite sx={{ color: "red" }} />

@@ -1,27 +1,15 @@
 const router = require("express").Router();
-const multer = require("multer");
 
 const Listing = require("../models/Listing");
-const User = require("../models/User");
-
-/* Configuration Multer for File Upload */
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, "public/uploads/"); // Store uploaded files in the 'uploads' folder
-  },
-  filename: function (req, file, cb) {
-    cb(null, file.originalname); // Use the original file name
-  },
-});
-
-const upload = multer({ storage });
+const { verifyToken } = require("../middleware/auth");
+const { upload, publicPath } = require("../middleware/upload");
+const { PUBLIC_USER } = require("../utils");
 
 /* CREATE LISTING */
-router.post("/create", upload.array("listingPhotos"), async (req, res) => {
+router.post("/create", verifyToken, upload.array("listingPhotos"), async (req, res) => {
   try {
     /* Take the information from the form */
     const {
-      creator,
       category,
       type,
       streetAddress,
@@ -43,14 +31,14 @@ router.post("/create", upload.array("listingPhotos"), async (req, res) => {
 
     const listingPhotos = req.files;
 
-    if (!listingPhotos) {
-      return res.status(400).send("No file uploaded.");
+    if (!listingPhotos?.length) {
+      return res.status(400).json({ message: "Add at least one photo." });
     }
 
-    const listingPhotoPaths = listingPhotos.map((file) => file.path);
+    const listingPhotoPaths = listingPhotos.map(publicPath);
 
     const newListing = new Listing({
-      creator,
+      creator: req.userId,
       category,
       type,
       streetAddress,
@@ -62,7 +50,11 @@ router.post("/create", upload.array("listingPhotos"), async (req, res) => {
       bedroomCount,
       bedCount,
       bathroomCount,
-      amenities,
+      /* Sent as one comma separated string */
+      amenities: String(amenities || "")
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean),
       listingPhotoPaths,
       title,
       description,
@@ -76,7 +68,7 @@ router.post("/create", upload.array("listingPhotos"), async (req, res) => {
     res.status(200).json(newListing);
   } catch (err) {
     res
-      .status(409)
+      .status(err.name === "ValidationError" ? 400 : 500)
       .json({ message: "Fail to create Listing", error: err.message });
     console.log(err);
   }
@@ -89,11 +81,13 @@ router.get("/", async (req, res) => {
   try {
     let listings;
     if (qCategory) {
-      listings = await Listing.find({ category: qCategory }).populate( // so populate method will store the user data in the creater field as its object
-        "creator"  // as in listing field we only store id of user now we get all the info of user and store
-      ); 
+      // populate replaces the creator id with that user's public info
+      listings = await Listing.find({ category: qCategory }).populate(
+        "creator",
+        PUBLIC_USER
+      );
     } else {
-      listings = await Listing.find().populate("creator");
+      listings = await Listing.find().populate("creator", PUBLIC_USER);
     }
 
     res.status(200).json(listings);
@@ -111,16 +105,18 @@ router.get("/search/:search", async (req, res) => {
 
   try {
     let listings = [];
+    /* Match the text literally, so characters like "(" don't break the regex */
+    const pattern = search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
     if (search === "all") {
-      listings = await Listing.find().populate("creator");
+      listings = await Listing.find().populate("creator", PUBLIC_USER);
     } else {
       listings = await Listing.find({
         $or: [
-          { category: { $regex: search, $options: "i" } },
-          { title: { $regex: search, $options: "i" } },
+          { category: { $regex: pattern, $options: "i" } },
+          { title: { $regex: pattern, $options: "i" } },
         ],
-      }).populate("creator");
+      }).populate("creator", PUBLIC_USER);
     }
 
     res.status(200).json(listings);
@@ -136,7 +132,10 @@ router.get("/search/:search", async (req, res) => {
 router.get("/:listingId", async (req, res) => {
   try {
     const { listingId } = req.params;
-    const listing = await Listing.findById(listingId).populate("creator");
+    const listing = await Listing.findById(listingId).populate("creator", PUBLIC_USER);
+    if (!listing) {
+      return res.status(404).json({ message: "Listing not found!" });
+    }
     res.status(202).json(listing);
   } catch (err) {
     res

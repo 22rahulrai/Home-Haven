@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import "../styles/ListingDetails.scss";
 import { useNavigate, useParams } from "react-router-dom";
 import { facilities } from "../data";
@@ -7,44 +7,22 @@ import "react-date-range/dist/styles.css";
 import "react-date-range/dist/theme/default.css";
 import { DateRange } from "react-date-range";
 import Loader from "../components/Loader";
-import Navbar from "../components/Navbar";
+import ErrorMessage from "../components/ErrorMessage";
+import useLoad from "../useLoad";
+import { api, photoUrl } from "../api";
 import { useSelector } from "react-redux";
-import Footer from "../components/Footer";
 
 const ListingDetails = () => {
-  const [loading, setLoading] = useState(true);
-
   const { listingId } = useParams();
   const [listing, setListing] = useState(null);
 
-  const getListingDetails = async () => {
-    try {
-      const response = await fetch(
-        `https://home-haven-wu19.onrender.com/properties/${listingId}`,
-        {
-          method: "GET",
-        }
-      );
-
-      const data = await response.json();
-      setListing(data);
-      setLoading(false);
-    } catch (err) {
-      console.log("Fetch Listing Details Failed", err.message);
-    }
-  };
-
-  useEffect(() => {
-    getListingDetails();
-  }, []);
-
-  console.log(listing);
+  const { loading, error } = useLoad(`/properties/${listingId}`, setListing);
 
   /* BOOKING CALENDAR */
   const [dateRange, setDateRange] = useState([
     {
       startDate: new Date(),
-      endDate: new Date(),
+      endDate: new Date(Date.now() + 24 * 60 * 60 * 1000),
       key: "selection",
     },
   ]);
@@ -56,45 +34,51 @@ const ListingDetails = () => {
 
   const start = new Date(dateRange[0].startDate);
   const end = new Date(dateRange[0].endDate);
-  const dayCount = Math.round(end - start) / (1000 * 60 * 60 * 24); // Calculate the difference in day unit
+  const dayCount = Math.round((end - start) / (1000 * 60 * 60 * 24)); // Calculate the difference in day unit
 
   /* SUBMIT BOOKING */
   const customerId = useSelector((state) => state?.user?._id);
 
+  const isOwner = !!customerId && customerId === listing?.creator?._id;
+  const [bookingError, setBookingError] = useState("");
+
   const navigate = useNavigate();
 
   const handleSubmit = async () => {
+    if (!customerId) {
+      navigate("/login");
+      return;
+    }
+    setBookingError("");
+
     try {
-      const bookingForm = {
-        customerId,
-        listingId,
-        hostId: listing.creator._id,
-        startDate: dateRange[0].startDate.toDateString(),
-        endDate: dateRange[0].endDate.toDateString(),
-        totalPrice: listing.price * dayCount,
-      };
-
-      const response = await fetch(
-        "https://home-haven-wu19.onrender.com/bookings/create",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify(bookingForm),
-        }
-      );
-
-      if (response.ok) {
-        navigate(`/${customerId}/trips`);
-      }
+      await api("/bookings/create", {
+        method: "POST",
+        json: {
+          customerId,
+          listingId,
+          hostId: listing.creator?._id,
+          startDate: dateRange[0].startDate.toDateString(),
+          endDate: dateRange[0].endDate.toDateString(),
+          totalPrice: listing.price * dayCount,
+        },
+      });
+      navigate(`/${customerId}/trips`);
     } catch (err) {
-      console.log("Submit Booking Failed.", err.message);
+      setBookingError(err.message);
     }
   };
 
+  /* Older listings keep all amenities in one comma separated string */
+  const amenities = (listing?.amenities || [])
+    .flatMap((item) => item.split(","))
+    .map((item) => item.trim())
+    .filter(Boolean);
+
   return loading ? (
     <Loader />
+  ) : error || !listing ? (
+    <ErrorMessage>{error || "Listing not found!"}</ErrorMessage>
   ) : (
     <>
       <div className="listing-details">
@@ -106,11 +90,9 @@ const ListingDetails = () => {
         <div className="photos">
           {listing.listingPhotoPaths?.map((item) => (
             <img
-              src={`https://home-haven-wu19.onrender.com/${item.replace(
-                "public",
-                ""
-              )}`}
-              alt="listing photo"
+              key={item}
+              src={photoUrl(item)}
+              alt={listing.title}
             />
           ))}
         </div>
@@ -127,13 +109,11 @@ const ListingDetails = () => {
 
         <div className="profile">
           <img
-            src={`https://home-haven-wu19.onrender.com/${listing?.creator?.profileImagePath.replace(
-              "public",
-              ""
-            )}`}
+            src={photoUrl(listing.creator?.profileImagePath)}
+            alt="host"
           />
           <h3>
-            Hosted by {listing.creator.firstName} {listing.creator.lastName}
+            Hosted by {listing.creator?.firstName} {listing.creator?.lastName}
           </h3>
         </div>
         <hr />
@@ -150,7 +130,7 @@ const ListingDetails = () => {
           <div>
             <h2>What this place offers?</h2>
             <div className="amenities">
-              {listing.amenities[0].split(",").map((item, index) => (
+              {amenities.map((item, index) => (
                 <div className="facility" key={index}>
                   <div className="facility_icon">
                     {
@@ -167,7 +147,11 @@ const ListingDetails = () => {
           <div>
             <h2>How long do you want to stay?</h2>
             <div className="date-range-calendar">
-              <DateRange ranges={dateRange} onChange={handleSelect} />
+              <DateRange
+                ranges={dateRange}
+                onChange={handleSelect}
+                minDate={new Date()}
+              />
               {dayCount > 1 ? (
                 <h2>
                   ${listing.price} x {dayCount} nights
@@ -182,7 +166,19 @@ const ListingDetails = () => {
               <p>Start Date: {dateRange[0].startDate.toDateString()}</p>
               <p>End Date: {dateRange[0].endDate.toDateString()}</p>
 
-              <button className="button" type="submit" onClick={handleSubmit}>
+              <ErrorMessage>
+                {isOwner
+                  ? "This is your own listing."
+                  : dayCount < 1
+                  ? "Choose at least one night."
+                  : bookingError}
+              </ErrorMessage>
+              <button
+                className="button"
+                type="submit"
+                onClick={handleSubmit}
+                disabled={isOwner || dayCount < 1}
+              >
                 BOOKING
               </button>
             </div>

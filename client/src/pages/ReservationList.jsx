@@ -1,48 +1,32 @@
-import { useEffect, useState } from "react";
 import "../styles/List.scss";
 import Loader from "../components/Loader";
-import Navbar from "../components/Navbar";
+import ErrorMessage from "../components/ErrorMessage";
+import useLoad from "../useLoad";
 import { useDispatch, useSelector } from "react-redux";
 import { setReservationList } from "../redux/state";
 import ListingCard from "../components/ListingCard";
-import Footer from "../components/Footer";
 
 const ReservationList = () => {
-  const [loading, setLoading] = useState(true);
-  const userId = useSelector((state) => state.user._id);
-  const reservationList = useSelector((state) => state.user.reservationList);
+  const userId = useSelector((state) => state.user?._id);
+  const reservationList = useSelector((state) => state.user?.reservationList);
 
   const dispatch = useDispatch();
 
-  const getReservationList = async () => {
-    try {
-      const response = await fetch(
-        `https://home-haven-wu19.onrender.com/users/${userId}/reservations`,
-        {
-          method: "GET",
-        }
-      );
-
-      const data = await response.json();
-      dispatch(setReservationList(data));
-      setLoading(false);
-    } catch (err) {
-      console.log("Fetch Reservation List failed!", err.message);
-    }
-  };
-
-  useEffect(() => {
-    getReservationList();
-  }, []);
+  const { loading, error } = useLoad(`/users/${userId}/reservations`, (data) =>
+    dispatch(setReservationList(data))
+  );
 
   return loading ? (
     <Loader />
+  ) : error ? (
+    <ErrorMessage>{error}</ErrorMessage>
   ) : (
     <>
       <h1 className="title-list">Your Reservation List</h1>
       <div className="list">
-        {reservationList?.map(
+        {reservationList?.filter((item) => item.listingId).map(
           ({
+            _id,
             listingId,
             hostId,
             startDate,
@@ -51,8 +35,9 @@ const ReservationList = () => {
             booking = true,
           }) => (
             <ListingCard
+              key={_id}
               listingId={listingId._id}
-              creator={hostId._id}
+              creator={hostId}
               listingPhotoPaths={listingId.listingPhotoPaths}
               city={listingId.city}
               province={listingId.province}

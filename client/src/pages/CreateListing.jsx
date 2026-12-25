@@ -1,15 +1,15 @@
 import "../styles/CreateListing.scss";
-import Navbar from "../components/Navbar";
 import { categories, types, facilities } from "../data";
 
 import { RemoveCircleOutline, AddCircleOutline } from "@mui/icons-material";
 import variables from "../styles/variables.scss";
-import { DragDropContext, Draggable, Droppable } from "react-beautiful-dnd";
+import { DragDropContext, Draggable, Droppable } from "@hello-pangea/dnd";
 import { IoIosImages } from "react-icons/io";
 import { useState } from "react";
 import { BiTrash } from "react-icons/bi";
-import { useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { api } from "../api";
+import ErrorMessage from "../components/ErrorMessage";
 
 const CreateListing = () => {
   const [category, setCategory] = useState("");
@@ -81,7 +81,7 @@ const CreateListing = () => {
     description: "",
     highlight: "",
     highlightDesc: "",
-    price: 0,
+    price: "",
   });
 
   const handleChangeDescription = (e) => {
@@ -92,17 +92,22 @@ const CreateListing = () => {
     });
   };
 
-  const creatorId = useSelector((state) => state.user._id); // so we need user id so we get it from store by using useSelector
+  const [error, setError] = useState("");
 
   const navigate = useNavigate();
 
   const handlePost = async (e) => {
     e.preventDefault();
 
+    if (!category || !type || photos.length < 1) {
+      setError("Choose a category and a type of place, and add a photo.");
+      return;
+    }
+    setError("");
+
     try {
       /* Create a new FormData onject to handle file uploads */
       const listingForm = new FormData();
-      listingForm.append("creator", creatorId);
       listingForm.append("category", category);
       listingForm.append("type", type);
       listingForm.append("streetAddress", formLocation.streetAddress);
@@ -127,19 +132,10 @@ const CreateListing = () => {
       });
 
       /* Send a POST request to server */
-      const response = await fetch(
-        "https://home-haven-wu19.onrender.com/properties/create",
-        {
-          method: "POST",
-          body: listingForm,
-        }
-      );
-
-      if (response.ok) {
-        navigate("/");
-      }
+      await api("/properties/create", { method: "POST", body: listingForm });
+      navigate("/");
     } catch (err) {
-      console.log("Publish Listing failed", err.message);
+      setError(err.message);
     }
   };
   return (
@@ -152,7 +148,7 @@ const CreateListing = () => {
             <hr />
             <h3>Which of these categories best describes your place?</h3>
             <div className="category-list">
-              {categories?.map((item, index) => (
+              {categories.slice(1).map((item, index) => (
                 <div
                   className={`category ${
                     category === item.label ? "selected" : ""
@@ -207,7 +203,6 @@ const CreateListing = () => {
                   name="aptSuite"
                   value={formLocation.aptSuite}
                   onChange={handleChangeLocation}
-                  required
                 />
               </div>
               <div className="location">
@@ -507,11 +502,14 @@ const CreateListing = () => {
                 value={formDescription.price}
                 onChange={handleChangeDescription}
                 className="price"
+                min="1"
+                step="any"
                 required
               />
             </div>
           </div>
 
+          <ErrorMessage>{error}</ErrorMessage>
           <button className="submit_btn" type="submit">
             CREATE YOUR LISTING
           </button>

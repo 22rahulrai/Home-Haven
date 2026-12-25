@@ -1,11 +1,11 @@
 import "../styles/Footer.scss";
-import { LocationOn, LocalPhone, Email } from "@mui/icons-material";
+import { LocalPhone, Email } from "@mui/icons-material";
 const Footer = () => {
   return (
     <div className="footer">
       <div className="footer_left">
         <a href="/">
-          <img src="/assets/logo.png" alt="logo" />
+          <img src="/assets/logo.png" alt="Home Haven" />
         </a>
       </div>
 
@@ -26,7 +26,7 @@ const Footer = () => {
         </div>
         <div className="footer_right_info">
           <Email />
-          <p>dreamnest@support.com</p>
+          <p>homehaven@support.com</p>
         </div>
         <img src="/assets/payment.png" alt="payment" />
       </div>

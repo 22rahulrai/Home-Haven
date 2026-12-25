@@ -1,21 +1,12 @@
 const router = require("express").Router();
 const bcrypt = require("bcrypt");
 const jwt = require("jsonwebtoken");
-const multer = require("multer");
 
 const User = require("../models/User");
+const { upload, publicPath } = require("../middleware/upload");
+const { loadWishList } = require("../utils");
 
-/* Configuration Multer for File Upload */
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, "public/uploads/"); // Store uploaded files in the 'uploads' folder
-  },
-  filename: function (req, file, cb) {
-    cb(null, file.originalname); // Use the original file name
-  },
-});
-
-const upload = multer({ storage });
+const isText = (value) => typeof value === "string" && value.trim() !== "";
 
 /* USER REGISTER */
 router.post("/register", upload.single("profileImage"), async (req, res) => {
@@ -27,11 +18,15 @@ router.post("/register", upload.single("profileImage"), async (req, res) => {
     const profileImage = req.file;
 
     if (!profileImage) {
-      return res.status(400).send("No file uploaded");
+      return res.status(400).json({ message: "No file uploaded" });
     }
 
     /* path to the uploaded profile photo */
-    const profileImagePath = profileImage.path;
+    const profileImagePath = publicPath(profileImage);
+
+    if (![firstName, lastName, email, password].every(isText)) {
+      return res.status(400).json({ message: "Please fill in every field." });
+    }
 
     /* Check if user exists */
     const existingUser = await User.findOne({ email });
@@ -73,6 +68,12 @@ router.post("/login", async (req, res) => {
     /* Take the infomation from the form */
     const { email, password } = req.body;
 
+    if (!isText(email) || !isText(password)) {
+      return res
+        .status(400)
+        .json({ message: "Email and password are required." });
+    }
+
     /* Check if user exists */
     const user = await User.findOne({ email });
     if (!user) {
@@ -86,10 +87,12 @@ router.post("/login", async (req, res) => {
     }
 
     /* Generate JWT token */
-    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET);
-    delete user.password;
+    const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
+      expiresIn: "7d",
+    });
 
-    res.status(200).json({ token, user });
+    const wishList = await loadWishList(user.wishList);
+    res.status(200).json({ token, user: { ...user.toJSON(), wishList } });
   } catch (err) {
     console.log(err);
     res.status(500).json({ error: err.message });

@@ -1,36 +1,22 @@
-const express = require("express");
-const app = express();
+require("dotenv").config();
 const mongoose = require("mongoose");
-const dotenv = require("dotenv").config();
-const cors = require("cors");
+const app = require("./app");
 
-const authRoutes = require("./routes/auth.js");
-const listingRoutes = require("./routes/listing.js");
-const bookingRoutes = require("./routes/booking.js");
-const userRoutes = require("./routes/user.js");
+const PORT = process.env.PORT || 3001;
 
-app.use(cors());
-app.use(express.json());
-app.use(express.static("public"));
-
-/* ROUTES */
-app.use("/auth", authRoutes);
-app.use("/properties", listingRoutes);
-app.use("/bookings", bookingRoutes);
-app.use("/users", userRoutes);
-
-/* MONGOOSE SETUP */
-const PORT = 3001;
-console.log(process.env.TEST_VAR);
+for (const name of ["MONGO_URL", "JWT_SECRET"]) {
+  if (!process.env[name]) {
+    console.error(`Missing ${name}. See .env.example`);
+    process.exit(1);
+  }
+}
 
 mongoose
-  .connect(process.env.MONGO_URL, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
+  .connect(process.env.MONGO_URL)
   .then(() => {
     app.listen(PORT, () => console.log(`Server Port: ${PORT}`));
   })
-  .catch((err) => console.log(`${err} did not connect`));
-
-
+  .catch((err) => {
+    console.error(`${err} did not connect`);
+    process.exit(1);
+  });

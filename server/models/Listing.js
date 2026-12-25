@@ -20,7 +20,7 @@ const ListingSchema = new mongoose.Schema(
     },
     aptSuite: {
       type: String,
-      required: true,
+      default: "",
     },
     city: {
       type: String,
@@ -37,18 +37,22 @@ const ListingSchema = new mongoose.Schema(
     guestCount: {
       type: Number,
       required: true,
+      min: 1,
     },
     bedroomCount: {
       type: Number,
       required: true,
+      min: 1,
     },
     bedCount: {
       type: Number,
       required: true,
+      min: 1,
     },
     bathroomCount: {
       type: Number,
       required: true,
+      min: 1,
     },
     amenities: {
       type: Array,
@@ -74,6 +78,7 @@ const ListingSchema = new mongoose.Schema(
     price: {
       type: Number,
       required: true,
+      min: 1,
     },
   },
   { timestamps: true }

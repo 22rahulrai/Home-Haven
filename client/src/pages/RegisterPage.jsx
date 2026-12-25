@@ -1,5 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { api } from "../api";
+import ErrorMessage from "../components/ErrorMessage";
 import "../styles/Register.scss";
 
 const RegisterPage = () => {
@@ -17,48 +19,34 @@ const RegisterPage = () => {
 
     setFormData({
       ...formData,
-      [name]: value,
       [name]: name === "profileImage" ? files[0] : value,
     });
   };
 
-  const [passwordMatch, setPasswordMatch] = useState(true);
+  const [error, setError] = useState("");
 
-  useEffect(() => {
-    setPasswordMatch(
-      formData.password === formData.confirmPassword ||
-        formData.confirmPassword === ""
-    );
-  });
+  const passwordMatch =
+    formData.password === formData.confirmPassword ||
+    formData.confirmPassword === "";
 
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    setError("");
+
     try {
+      const { confirmPassword, ...fields } = formData;
       const register_form = new FormData();
-      console.log(register_form);
-
-      for (var key in formData) {
-        console.log("Key is: ", key);
-        console.log("Key value is:", formData[key]);
-        register_form.append(key, formData[key]);
-      }
-
-      const response = await fetch(
-        "https://home-haven-wu19.onrender.com/auth/register",
-        {
-          method: "POST",
-          body: register_form,
-        }
+      Object.entries(fields).forEach(([key, value]) =>
+        register_form.append(key, value)
       );
 
-      if (response.ok) {
-        navigate("/login");
-      }
+      await api("/auth/register", { method: "POST", body: register_form });
+      navigate("/login");
     } catch (err) {
-      console.log("Registration failed", err.message);
+      setError(err.message);
     }
   };
 
@@ -119,7 +107,7 @@ const RegisterPage = () => {
             required
           />
           <label htmlFor="image">
-            <img src="/assets/addImage.png" alt="add profile photo" />
+            <img src="/assets/addImage.png" alt="" />
             <p>Upload Your Photo</p>
           </label>
           {!formData.profileImage && (
@@ -128,10 +116,11 @@ const RegisterPage = () => {
           {formData.profileImage && (
             <img
               src={URL.createObjectURL(formData.profileImage)}
-              alt="profile photo"
+              alt="Your profile"
               style={{ maxWidth: "80px" }}
             />
           )}
+          <ErrorMessage>{error}</ErrorMessage>
           <button type="submit" disabled={!passwordMatch}>
             REGISTER
           </button>

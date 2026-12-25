@@ -3,10 +3,13 @@ import "../styles/Login.scss";
 import { setLogin } from "../redux/state";
 import { useDispatch } from "react-redux";
 import { useNavigate } from "react-router-dom";
+import { api } from "../api";
+import ErrorMessage from "../components/ErrorMessage";
 
 const LoginPage = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
 
   const dispatch = useDispatch();
 
@@ -15,32 +18,17 @@ const LoginPage = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    setError("");
+
     try {
-      const response = await fetch(
-        "https://home-haven-wu19.onrender.com/auth/login",
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ email, password }),
-        }
-      );
-
-      /* Get data after fetching */
-      const loggedIn = await response.json();
-
-      if (loggedIn) {
-        dispatch(
-          setLogin({
-            user: loggedIn.user,
-            token: loggedIn.token,
-          })
-        );
-        navigate("/");
-      }
+      const { user, token } = await api("/auth/login", {
+        method: "POST",
+        json: { email, password },
+      });
+      dispatch(setLogin({ user, token }));
+      navigate("/");
     } catch (err) {
-      console.log("Login failed", err.message);
+      setError(err.message);
     }
   };
 
@@ -62,9 +50,10 @@ const LoginPage = () => {
             onChange={(e) => setPassword(e.target.value)}
             required
           />
+          <ErrorMessage>{error}</ErrorMessage>
           <button type="submit">LOG IN</button>
         </form>
-        <a href="/register">Don't have an account? Sign In Here</a>
+        <a href="/register">Don't have an account? Sign Up Here</a>
       </div>
     </div>
   );

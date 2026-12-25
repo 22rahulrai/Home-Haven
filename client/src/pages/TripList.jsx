@@ -1,48 +1,32 @@
-import { useEffect, useState } from "react";
 import "../styles/List.scss";
 import Loader from "../components/Loader";
-import Navbar from "../components/Navbar";
+import ErrorMessage from "../components/ErrorMessage";
+import useLoad from "../useLoad";
 import { useDispatch, useSelector } from "react-redux";
 import { setTripList } from "../redux/state";
 import ListingCard from "../components/ListingCard";
-import Footer from "../components/Footer";
 
 const TripList = () => {
-  const [loading, setLoading] = useState(true);
-  const userId = useSelector((state) => state.user._id);
-  const tripList = useSelector((state) => state.user.tripList);
+  const userId = useSelector((state) => state.user?._id);
+  const tripList = useSelector((state) => state.user?.tripList);
 
   const dispatch = useDispatch();
 
-  const getTripList = async () => {
-    try {
-      const response = await fetch(
-        `https://home-haven-wu19.onrender.com/users/${userId}/trips`,
-        {
-          method: "GET",
-        }
-      );
-
-      const data = await response.json();
-      dispatch(setTripList(data));
-      setLoading(false);
-    } catch (err) {
-      console.log("Fetch Trip List failed!", err.message);
-    }
-  };
-
-  useEffect(() => {
-    getTripList();
-  }, []);
+  const { loading, error } = useLoad(`/users/${userId}/trips`, (data) =>
+    dispatch(setTripList(data))
+  );
 
   return loading ? (
     <Loader />
+  ) : error ? (
+    <ErrorMessage>{error}</ErrorMessage>
   ) : (
     <>
       <h1 className="title-list">Your Trip List</h1>
       <div className="list">
-        {tripList?.map(
+        {tripList?.filter((trip) => trip.listingId).map(
           ({
+            _id,
             listingId,
             hostId,
             startDate,
@@ -51,8 +35,9 @@ const TripList = () => {
             booking = true,
           }) => (
             <ListingCard
+              key={_id}
               listingId={listingId._id}
-              creator={hostId._id}
+              creator={hostId}
               listingPhotoPaths={listingId.listingPhotoPaths}
               city={listingId.city}
               province={listingId.province}

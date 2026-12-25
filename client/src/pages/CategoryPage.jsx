@@ -1,43 +1,27 @@
-import { useState, useEffect } from "react";
 import "../styles/List.scss";
-import Navbar from "../components/Navbar";
 import { useParams } from "react-router-dom";
 import { useSelector, useDispatch } from "react-redux";
 import { setListings } from "../redux/state";
 import Loader from "../components/Loader";
+import ErrorMessage from "../components/ErrorMessage";
+import useLoad from "../useLoad";
 import ListingCard from "../components/ListingCard";
-import Footer from "../components/Footer";
 
 const CategoryPage = () => {
-  const [loading, setLoading] = useState(true);
   const { category } = useParams();
 
   const dispatch = useDispatch();
   const listings = useSelector((state) => state.listings);
 
-  const getFeedListings = async () => {
-    try {
-      const response = await fetch(
-        `https://home-haven-wu19.onrender.com/properties?category=${category}`,
-        {
-          method: "GET",
-        }
-      );
-
-      const data = await response.json();
-      dispatch(setListings({ listings: data }));
-      setLoading(false);
-    } catch (err) {
-      console.log("Fetch Listings Failed", err.message);
-    }
-  };
-
-  useEffect(() => {
-    getFeedListings();
-  }, [category]);
+  const { loading, error } = useLoad(
+    `/properties?category=${encodeURIComponent(category)}`,
+    (data) => dispatch(setListings({ listings: data }))
+  );
 
   return loading ? (
     <Loader />
+  ) : error ? (
+    <ErrorMessage>{error}</ErrorMessage>
   ) : (
     <>
       <h1 className="title-list">{category} listings</h1>
@@ -56,6 +40,7 @@ const CategoryPage = () => {
             booking = false,
           }) => (
             <ListingCard
+              key={_id}
               listingId={_id}
               creator={creator}
               listingPhotoPaths={listingPhotoPaths}

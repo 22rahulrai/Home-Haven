@@ -1,11 +1,11 @@
-import { IconButton } from "@mui/material";
-import { Search, Person, Menu } from "@mui/icons-material";
+import { Person, Menu } from "@mui/icons-material";
 import variables from "../styles/variables.scss";
 import { useState } from "react";
 import { useSelector, useDispatch } from "react-redux";
 import "../styles/Navbar.scss";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import { setLogout } from "../redux/state";
+import { photoUrl } from "../api";
 
 const Navbar = () => {
   const [dropdownMenu, setDropdownMenu] = useState(false);
@@ -14,14 +14,10 @@ const Navbar = () => {
 
   const dispatch = useDispatch();
 
-  const [search, setSearch] = useState("");
-
-  const navigate = useNavigate();
-
   return (
     <div className="navbar">
       <a href="/">
-        <img src="/assets/logo.png" alt="logo" />
+        <img src="/assets/logo.png" alt="Home Haven" />
       </a>
 
       <div className="navbar_right">
@@ -44,11 +40,8 @@ const Navbar = () => {
             <Person sx={{ color: variables.darkgrey }} />
           ) : (
             <img
-              src={`https://home-haven-wu19.onrender.com/${user?.profileImagePath.replace(
-                "public",
-                ""
-              )}`}
-              alt="profile photo"
+              src={photoUrl(user.profileImagePath)}
+              alt="profile"
               style={{ objectFit: "cover", borderRadius: "50%" }}
             />
           )}

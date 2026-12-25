@@ -1,41 +1,25 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { categories } from "../data";
 import "../styles/Listings.scss";
 import ListingCard from "./ListingCard";
 import Loader from "./Loader";
+import ErrorMessage from "./ErrorMessage";
+import useLoad from "../useLoad";
 import { useDispatch, useSelector } from "react-redux";
 import { setListings } from "../redux/state";
 
 const Listings = () => {
   const dispatch = useDispatch();
-  const [loading, setLoading] = useState(true);
-
   const [selectedCategory, setSelectedCategory] = useState("All");
 
   const listings = useSelector((state) => state.listings);
 
-  const getFeedListings = async () => {
-    try {
-      const response = await fetch(
-        selectedCategory !== "All"
-          ? `https://home-haven-wu19.onrender.com/properties?category=${selectedCategory}`
-          : "https://home-haven-wu19.onrender.com/properties",
-        {
-          method: "GET",
-        }
-      );
-
-      const data = await response.json();
-      dispatch(setListings({ listings: data }));
-      setLoading(false);
-    } catch (err) {
-      console.log("Fetch Listings Failed", err.message);
-    }
-  };
-
-  useEffect(() => {
-    getFeedListings();
-  }, [selectedCategory]);
+  const { loading, error } = useLoad(
+    selectedCategory !== "All"
+      ? `/properties?category=${encodeURIComponent(selectedCategory)}`
+      : "/properties",
+    (data) => dispatch(setListings({ listings: data }))
+  );
 
   return (
     <>
@@ -56,9 +40,11 @@ const Listings = () => {
 
       {loading ? (
         <Loader />
+      ) : error ? (
+        <ErrorMessage>{error}</ErrorMessage>
       ) : (
         <div className="listings">
-          {listings.map(
+          {listings?.map(
             ({
               _id,
               creator,
@@ -72,6 +58,7 @@ const Listings = () => {
               booking = false,
             }) => (
               <ListingCard
+                key={_id}
                 listingId={_id}
                 creator={creator}
                 listingPhotoPaths={listingPhotoPaths}

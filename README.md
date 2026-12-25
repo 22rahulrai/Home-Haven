@@ -73,8 +73,8 @@ npm install
 Create a .env file in the server directory and add the following:
 
 ```bash
-PORT=5000
-MONGODB_URI=your_mongodb_connection_string
+PORT=3001
+MONGO_URL=your_mongodb_connection_string
 JWT_SECRET=your_jwt_secret
 ```
 
@@ -88,6 +88,7 @@ npm run dev
 
 ```bash
 cd ../client
+cp .env.example .env   # without this, the client uses the deployed server
 npm install
 npm start
 ```
